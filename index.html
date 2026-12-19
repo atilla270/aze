@@ -385,8 +385,8 @@
         <header class="app-header">
 
             <div class="header-title">
-                <span class="subtitle">MEIN NEBENJOB</span>
-                <h1>Arbeitszeiterfassung</h1>
+                <span class="subtitle" id="header-subtitle">Mein Nebenjob</span>
+                <h1>ArbeitszeitPro</h1>
             </div>
 
             <button type="button" id="quick-theme" class="theme-switch" value="system" aria-label="Erscheinungsbild wechseln" title="Erscheinungsbild wechseln">
@@ -881,6 +881,18 @@
                     <h3>Arbeitsverhältnis</h3>
 
                     <form id="settings-form">
+                        
+                        <label for="settings-employer">
+                            Arbeitgeber
+                        </label>
+
+                        <input
+                            type="text"
+                            id="settings-employer"
+                            autocomplete="organization"
+                            placeholder="Name des Arbeitgebers"
+                            maxlength="80"
+                        >
 
                         <label for="settings-hourly-rate">
                             Regulärer Stundenlohn (€)
