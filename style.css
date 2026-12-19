@@ -1554,7 +1554,7 @@ form > .button.primary {
 }
 
 .app-header h1 {
-    font-size: 32px;
+    font-size: 38px;
     font-weight: 750;
     letter-spacing: -0.9px;
     overflow-wrap: anywhere;
@@ -1705,7 +1705,7 @@ form > .button.primary {
 
     .app-header h1 {
 
-        font-size: clamp(17px, 5.2vw, 26px);
+        font-size: clamp(25px, 7.5vw, 32px);
         letter-spacing: -0.8px;
         line-height: 1.2;
 
