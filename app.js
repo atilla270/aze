@@ -65,6 +65,7 @@ const supabase = createClient(
 const $ = id => document.getElementById(id);
 
 const defaults = {
+    employer_name: "",
     hourly_rate: 0,
     currency: "EUR",
     work_days: [5, 6],
@@ -2574,7 +2575,20 @@ function renderSettings() {
     applyGlassIntensity(pendingGlassIntensity?.userId === currentUser?.id && pendingGlassIntensity
         ? pendingGlassIntensity.value : settings.glass_intensity);
     renderTheme();
+
+    const employer = normalizeEmployerName(settings.employer_name);
+
+    if ($("header-subtitle")) {
+        $("header-subtitle").textContent = employer
+            ? `Mein Nebenjob - ${employer}`
+            : "Mein Nebenjob";
+    }
+
     if (settingsDirty) return;
+
+    if ($("settings-employer")) {
+        $("settings-employer").value = employer;
+    }
 
     $("settings-hourly-rate").value = settings.hourly_rate;
     $("default-break").value = settings.default_break_minutes;
@@ -2744,6 +2758,9 @@ $("settings-form").addEventListener("submit", async event => {
             .map(checkbox => Number(checkbox.value)),
         currency: "EUR"
     };
+    if ($("settings-employer")) {
+        newSettings.employer_name = normalizeEmployerName($("settings-employer").value);
+    }
     if (themeDirty) newSettings.theme = $("theme-selection").value;
 
     if (!Number.isFinite(newSettings.hourly_rate) || newSettings.hourly_rate < 0 ||
@@ -3349,6 +3366,7 @@ $("backup-file").addEventListener(
                                             : "solid",
                                     glass_intensity: normalizeGlassIntensity(backup.settings.glass_intensity),
                                     accent_color: normalizeAccentColor(backup.settings.accent_color),
+                                    employer_name: normalizeEmployerName(backup.settings.employer_name),
                                     first_name: normalizeProfileName(backup.settings.first_name),
                                     last_name: normalizeProfileName(backup.settings.last_name)
 
@@ -3528,6 +3546,10 @@ function normalizeProfileName(value) {
     return typeof value === "string" ? value.trim().slice(0, 80) : "";
 }
 
+function normalizeEmployerName(value) {
+    return typeof value === "string" ? value.trim().slice(0, 80) : "";
+}
+
 function ownedAvatarPath(path, userId) {
     return typeof path === "string" && Boolean(userId) &&
         path.startsWith(`${userId}/`) && /^[^/]+\/[a-zA-Z0-9_-]+\.jpg$/.test(path);
@@ -3545,7 +3567,6 @@ function clearAvatar() {
 
 function resetAccountUI() {
     closeAvatarDialog();
-
     avatarSelection = null;
 
     clearAvatar();
