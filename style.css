@@ -307,10 +307,12 @@ a {
 
 
 .subtitle {
+    display: block;
     color: var(--text-secondary);
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 1.5px;
+    letter-spacing: 0.3px;
+    line-height: 1.35;
 }
 
 
@@ -1710,8 +1712,8 @@ form > .button.primary {
     }
 
     .subtitle {
-        font-size: 10px;
-        letter-spacing: 1.2px;
+        font-size: 12px;
+        letter-spacing: 0.3px;
     }
 
     .main-content {
