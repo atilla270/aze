@@ -1,6 +1,6 @@
 // 01. CACHE-KONFIGURATION
 
-const CACHE_NAME = "arbeitszeit-v6.9.5";
+const CACHE_NAME = "arbeitszeit-v6.9.6";
 
 const APP_FILES = [
     "./",
@@ -13,7 +13,9 @@ const APP_FILES = [
     "./icons/icon-512.png",
     "./icons/apple-touch-icon.png",
     "./icons/favicon-v6.9.3.png",
-    "./icons/apple-touch-icon-v6.9.3.png"
+    "./icons/apple-touch-icon-v6.9.3.png",
+    "./favicon.ico",
+    "./apple-touch-icon.png"
 ];
 
 // 02. SERVICE WORKER INSTALLIEREN
