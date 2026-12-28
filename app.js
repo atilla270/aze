@@ -2398,7 +2398,19 @@ function renderPayments() {
 
         );
 
-        row.append(info, badge, button);
+    const year = statisticsYear;
+
+const pdfButton = actionButton(
+    "Arbeitszeitnachweis (PDF)",
+    "button secondary",
+    () => exportMonthPdf(year, month)
+);
+
+const actions = node("div", "payment-actions");
+
+actions.append(button, pdfButton);
+
+row.append(info, badge, actions);
 
         container.append(row);
 
@@ -2921,212 +2933,369 @@ $("export-csv").addEventListener(
 // 16. PDF-EXPORT / DRUCKANSICHT
 // ==========================================
 
-$("export-pdf").addEventListener(
-    "click",
-    () => {
+function exportMonthPdf(year, month) {
 
-        const year = dashboardMonth.getFullYear();
-        const month = dashboardMonth.getMonth() + 1;
+    if (!currentUser || normalAuthBlocked) return;
 
-        const list = getMonthEntries(year, month)
-            .sort((a, b) =>
+    const date = new Date(year, month - 1, 1);
+    const title = monthTitle(date);
 
-                a.start_time.localeCompare(b.start_time)
+    const list = getMonthEntries(year, month).sort((a, b) =>
+        a.work_date.localeCompare(b.work_date) ||
+        a.start_time.localeCompare(b.start_time)
+    );
 
-            );
+    const totals = summarize(list);
 
-        const totals = summarize(list);
+    const payment = payments.find(item =>
+        item.year === year && item.month === month
+    );
 
-        const printWindow = window.open(
-            "",
-            "_blank"
+    const employee = [
+        normalizeProfileName(settings.first_name),
+        normalizeProfileName(settings.last_name)
+    ].filter(Boolean).join(" ") || "Nicht angegeben";
+
+    const employer = normalizeEmployerName(settings.employer_name)
+        || "Nicht angegeben";
+
+    const rate = Number(settings.hourly_rate);
+
+    const regularRate = Number.isFinite(rate) && rate > 0
+        ? formatMoney(rate)
+        : "Nicht angegeben";
+
+    const period = formatDate(dateString(date)) + " – " +
+        formatDate(dateString(new Date(year, month, 0)));
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+        showMessage("Bitte Pop-ups für die Druckansicht erlauben.", "error");
+        return;
+    }
+
+    const doc = printWindow.document;
+
+    doc.documentElement.lang = "de";
+    doc.title = "Arbeitszeitnachweis – " + title;
+
+    const style = doc.createElement("style");
+
+    style.textContent = `
+        @page {
+            size: A4;
+            margin: 14mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 185mm;
+            margin: 0 auto;
+            padding: 24px;
+            font-size: 11pt;
+            color: #172338;
+            background: #fff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .report-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #2563eb;
+            font-size: 18pt;
+        }
+
+        .report-header img {
+            border-radius: 12px;
+        }
+
+        h1 {
+            font-size: 24pt;
+            margin: 22px 0 4px;
+        }
+
+        .report-month {
+            color: #52647a;
+            margin: 0 0 20px;
+        }
+
+        .details, .totals {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            background: #f2f6fc;
+            border: 1px solid #dce5f1;
+            border-radius: 10px;
+            padding: 15px;
+            break-inside: avoid;
+        }
+
+        .field {
+            overflow-wrap: anywhere;
+        }
+
+        .field span {
+            display: block;
+            color: #52647a;
+            font-size: 9pt;
+            margin-bottom: 4px;
+        }
+
+        .field strong {
+            font-size: 11pt;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 22px 0;
+            font-size: 9pt;
+        }
+
+        thead {
+            display: table-header-group;
+        }
+
+        th, td {
+            padding: 7px 4px;
+            text-align: left;
+            vertical-align: top;
+            border-bottom: 1px solid #dce5f1;
+        }
+
+        th {
+            background: #e8f0fa;
+        }
+
+        th:last-child, td:last-child {
+            text-align: right;
+        }
+
+        tr {
+            break-inside: avoid;
+        }
+
+        h2 {
+            font-size: 14pt;
+            break-after: avoid;
+        }
+
+        .note {
+            font-size: 9pt;
+            color: #52647a;
+            line-height: 1.5;
+        }
+
+        footer {
+            font-size: 9pt;
+            color: #52647a;
+            margin-top: 20px;
+            border-top: 1px solid #dce5f1;
+            padding-top: 10px;
+        }
+
+        .print-button {
+            margin-top: 24px;
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 8px;
+            background: #2563eb;
+            color: #fff;
+            cursor: pointer;
+            font-size: 11pt;
+        }
+
+        @media print {
+            body {
+                max-width: none;
+                padding: 0;
+            }
+
+            .print-button {
+                display: none;
+            }
+        }
+    `;
+
+    doc.head.append(style);
+    doc.body.replaceChildren();
+
+    function add(tag, text = "", parent = doc.body, className = "") {
+
+        const element = doc.createElement(tag);
+
+        element.textContent = text;
+        element.className = className;
+
+        parent.append(element);
+
+        return element;
+    }
+
+    function field(parent, label, value) {
+
+        const item = add("div", "", parent, "field");
+
+        add("span", label, item);
+        add("strong", value, item);
+    }
+
+    const header = add("header", "", doc.body, "report-header");
+
+    const logo = add("img", "", header);
+
+    logo.alt = "";
+    logo.width = 48;
+    logo.height = 48;
+    logo.src = new URL("./icons/icon-192.png", window.location.href).href;
+
+    add("strong", "ArbeitszeitPro", header);
+
+    add("h1", "Arbeitszeitnachweis");
+    add("p", title, doc.body, "report-month");
+
+    const details = add("div", "", doc.body, "details");
+
+    field(details, "Arbeitnehmer", employee);
+    field(details, "Arbeitgeber (aktuell)", employer);
+    field(details, "Zeitraum", period);
+    field(details, "Regulärer Stundenlohn (aktuell)", regularRate);
+
+    const table = add("table");
+
+    const head = add("thead", "", table);
+    const heading = add("tr", "", head);
+
+    [
+        "Datum",
+        "Beginn",
+        "Ende",
+        "Pause",
+        "Arbeitszeit",
+        "Std.-Lohn",
+        "Bruttolohn"
+    ].forEach(label => add("th", label, heading));
+
+    const tbody = add("tbody", "", table);
+
+    if (!list.length) {
+        const cell = add(
+            "td",
+            "Keine Arbeitszeiten erfasst.",
+            add("tr", "", tbody)
         );
 
-        if (!printWindow) {
+        cell.colSpan = 7;
+    }
 
-            showMessage(
-                "Bitte Pop-ups für die Druckansicht erlauben.",
-                "error"
-            );
+    list.forEach(entry => {
 
-            return;
+        const row = add("tr", "", tbody);
 
-        }
-
-        const doc = printWindow.document;
-
-        doc.documentElement.lang = "de";
-
-        doc.title =
-            "Arbeitszeitnachweis – " +
-            monthTitle(dashboardMonth);
-
-        const style = doc.createElement("style");
-
-        style.textContent = `
-            body {
-                font-family: Arial, sans-serif;
-                padding: 25px;
-                color: #111;
-                background: white;
-                font-size: 12px;
-            }
-
-            h1 {
-                font-size: 25px;
-                margin-bottom: 5px;
-            }
-
-            table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-top: 25px;
-            }
-
-            th, td {
-                padding: 10px 6px;
-                border-bottom: 1px solid #ddd;
-                text-align: left;
-            }
-
-            th {
-                background: #eee;
-            }
-
-            tr {
-                break-inside: avoid;
-            }
-
-            .summary {
-                margin-top: 25px;
-                line-height: 1.8;
-                font-size: 14px;
-            }
-
-            @page {
-                size: A4;
-                margin: 15mm;
-            }
-
-            @media print {
-                body {
-                    padding: 0;
-                }
-
-                button {
-                    display: none;
-                }
-            }
-        `;
-
-        doc.head.append(style);
-
-        doc.body.replaceChildren();
-
-        function add(tag, text, parent = doc.body) {
-
-            const element = doc.createElement(tag);
-
-            element.textContent = text;
-
-            parent.append(element);
-
-            return element;
-
-        }
-
-        add("h1", "Arbeitszeitnachweis");
-
-        add("p", monthTitle(dashboardMonth));
-
-        const table = add("table", "");
-
-        const head = add("thead", "", table);
-        const header = add("tr", "", head);
+        const overnight =
+            entry.start_time.slice(0, 10) !==
+            entry.end_time.slice(0, 10);
 
         [
-            "Datum",
-            "Beginn",
-            "Ende",
-            "Pause",
-            "Arbeitszeit",
-            "Bruttolohn"
-        ].forEach(text => {
+            formatDate(entry.work_date),
+            entry.start_time.slice(11, 16),
+            entry.end_time.slice(11, 16) + (overnight ? " (+1)" : ""),
+            entry.break_minutes + " Min.",
+            formatHours(calculateMinutes(entry)),
+            formatMoney(entry.hourly_rate),
+            formatMoney(calculateSalary(entry))
 
-            add("th", text, header);
+        ].forEach(value => add("td", value, row));
 
-        });
+    });
 
-        const tbody = add("tbody", "", table);
+    add("h2", "Monatszusammenfassung");
 
-        list.forEach(entry => {
+    const summary = add("div", "", doc.body, "totals");
 
-            const row = add("tr", "", tbody);
+    field(summary, "Arbeitstage", totals.days);
+    field(summary, "Arbeitszeit", formatHours(totals.minutes));
+    field(summary, "Pausenzeit", formatHours(totals.breaks));
+    field(summary, "Gesamtbruttolohn", formatMoney(totals.salary));
 
-            const overnight =
-                entry.start_time.slice(0, 10) !==
-                entry.end_time.slice(0, 10);
+    field(
+        summary,
+        "Auszahlungsstatus",
+        payment?.paid ? "Ausgezahlt" : "Offen"
+    );
 
-            [
+    if (payment?.paid) {
 
-                formatDate(entry.work_date),
+        field(summary, "Ausgezahlt", formatMoney(payment.amount));
 
-                entry.start_time.slice(11, 16),
-
-                entry.end_time.slice(11, 16) +
-                    (overnight ? " (+1)" : ""),
-
-                `${entry.break_minutes} Min.`,
-
-                formatHours(calculateMinutes(entry)),
-
-                formatMoney(calculateSalary(entry))
-
-            ].forEach(text => {
-
-                add("td", text, row);
-
-            });
-
-        });
-
-        const summary = add("div", "");
-
-        summary.className = "summary";
-
-        add(
-            "p",
-            `Arbeitstage: ${totals.days}`,
-            summary
+        field(
+            summary,
+            "Auszahlungsdatum",
+            payment.payment_date
+                ? formatDate(payment.payment_date)
+                : "Nicht angegeben"
         );
+    }
 
-        add(
-            "p",
-            `Arbeitszeit: ${formatHours(totals.minutes)}`,
-            summary
-        );
+    add(
+        "p",
+        "Die Lohnberechnung verwendet den gespeicherten Stundenlohn jeder Schicht. (+1) bedeutet Schichtende am Folgetag.",
+        doc.body,
+        "note"
+    );
 
-        add(
-            "strong",
-            `Gesamtbruttolohn: ${formatMoney(totals.salary)}`,
-            summary
-        );
+    add("footer", "Erstellt mit ArbeitszeitPro · az-pro.pages.dev");
 
-        const printButton = add(
-            "button",
-            "Drucken / Als PDF speichern"
-        );
+    const printButton = add(
+        "button",
+        "Drucken / Als PDF speichern",
+        doc.body,
+        "print-button"
+    );
 
-        printButton.addEventListener(
-            "click",
-            () => printWindow.print()
-        );
+    printButton.addEventListener("click", () => printWindow.print());
+
+    let printed = false;
+
+    function openPrintDialog() {
+
+        if (printed || printWindow.closed) return;
+
+        printed = true;
 
         printWindow.focus();
         printWindow.print();
-
     }
-);
+
+    if (logo.complete) {
+
+        openPrintDialog();
+
+    } else {
+
+        logo.addEventListener("load", openPrintDialog, { once: true });
+        logo.addEventListener("error", openPrintDialog, { once: true });
+
+        printWindow.setTimeout(openPrintDialog, 1500);
+    }
+}
+
+$("export-pdf").addEventListener("click", () => {
+
+    exportMonthPdf(
+        dashboardMonth.getFullYear(),
+        dashboardMonth.getMonth() + 1
+    );
+
+});
 
 
 // ==========================================
