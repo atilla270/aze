@@ -3113,10 +3113,71 @@ function exportMonthPdf(year, month) {
             font-size: 11pt;
         }
 
-        @media print {
+                @media print {
             body {
                 max-width: none;
+                margin: 0;
                 padding: 0;
+                font-size: 10pt;
+                line-height: 1.2;
+            }
+
+            .report-header {
+                padding-bottom: 10px;
+                font-size: 16pt;
+            }
+
+            .report-header img {
+                width: 40px;
+                height: 40px;
+            }
+
+            h1 {
+                font-size: 20pt;
+                margin: 14px 0 4px;
+            }
+
+            .report-month {
+                margin: 0 0 12px;
+            }
+
+            .details, .totals {
+                gap: 8px;
+                padding: 10px;
+            }
+
+            .totals {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+
+            .field span {
+                font-size: 8pt;
+                margin-bottom: 2px;
+            }
+
+            .field strong {
+                font-size: 10pt;
+            }
+
+            table {
+                margin: 14px 0;
+                font-size: 9pt;
+            }
+
+            th, td {
+                padding: 3px 4px;
+            }
+
+            h2 {
+                font-size: 12pt;
+                margin: 12px 0 8px;
+            }
+
+            footer {
+                font-size: 8pt;
+                margin-top: 10px;
+                padding-top: 6px;
+                break-inside: avoid;
             }
 
             .print-button {
@@ -3207,7 +3268,7 @@ function exportMonthPdf(year, month) {
         [
             formatDate(entry.work_date),
             entry.start_time.slice(11, 16),
-            entry.end_time.slice(11, 16) + (overnight ? " (+1)" : ""),
+            entry.end_time.slice(11, 16) + (overnight ? " (+1 Tag)" : ""),
             entry.break_minutes + " Min.",
             formatHours(calculateMinutes(entry)),
             formatMoney(entry.hourly_rate),
@@ -3245,14 +3306,7 @@ function exportMonthPdf(year, month) {
         );
     }
 
-    add(
-        "p",
-        "Die Lohnberechnung verwendet den gespeicherten Stundenlohn jeder Schicht. (+1) bedeutet Schichtende am Folgetag.",
-        doc.body,
-        "note"
-    );
-
-    add("footer", "Erstellt mit ArbeitszeitPro · az-pro.pages.dev");
+    add("footer", "Erstellt mit ArbeitszeitPro");
 
     const printButton = add(
         "button",
