@@ -1319,7 +1319,95 @@
 
                 </div>
 
+                <!-- ERINNERUNGEN UND BENACHRICHTIGUNGEN -->
 
+                <div class="card reminder-card">
+
+                    <h3>Erinnerungen</h3>
+
+                    <form id="reminder-form">
+
+                        <label class="checkbox-label" for="reminder-enabled">
+
+                            <input
+                                type="checkbox"
+                                id="reminder-enabled"
+                                disabled
+                            >
+
+                            Arbeitszeiterinnerungen aktivieren
+
+                        </label>
+
+                        <label for="reminder-time">
+
+                            Erinnerungszeit
+
+                        </label>
+
+                        <input
+                            type="time"
+                            id="reminder-time"
+                            value="20:00"
+                            step="60"
+                            required
+                            disabled
+                        >
+
+                        <p
+                            id="reminder-work-days"
+                            class="appearance-description"
+                        >
+                            Reguläre Arbeitstage werden geladen ...
+                        </p>
+
+                        <p class="appearance-description">
+
+                            Du wirst nur erinnert, wenn an einem
+                            regulären Arbeitstag noch keine
+                            Arbeitszeit erfasst wurde.
+
+                            Die Uhrzeit entspricht der deutschen
+                            Ortszeit.
+
+                        </p>
+
+                        <button
+                            type="submit"
+                            id="reminder-save"
+                            class="button primary"
+                            disabled
+                        >
+                            Erinnerungen speichern
+                        </button>
+
+                    </form>
+
+                    <div class="reminder-device">
+
+                        <h4>Dieses Gerät</h4>
+
+                        <p
+                            id="reminder-device-status"
+                            class="appearance-description"
+                            role="status"
+                        >
+                            Benachrichtigungsstatus wird überprüft ...
+                        </p>
+
+                        <button
+                            type="button"
+                            id="reminder-device-toggle"
+                            class="button secondary"
+                            disabled
+                        >
+                            Benachrichtigungen aktivieren
+                        </button>
+
+                    </div>
+
+                </div>
+                
                 <!-- DATENSICHERUNG UND EXPORT -->
 
                 <div class="card">
