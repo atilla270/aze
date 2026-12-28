@@ -1149,6 +1149,25 @@ form > .button.primary {
     border-bottom: 1px solid var(--border);
 }
 
+.payment-actions {
+    display: grid;
+    gap: 8px;
+    flex: 0 1 270px;
+    margin-left: auto;
+    min-width: 0;
+}
+
+.payment-actions .button {
+    width: 100%;
+    margin: 0;
+}
+
+@media (max-width: 600px) {
+    .payment-actions {
+        flex: 1 0 100%;
+        margin-left: 0;
+    }
+}
 
 .payment-item:last-child {
     border-bottom: none;
