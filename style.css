@@ -5718,3 +5718,46 @@ body:has(.app-dialog[open]) {
     }
 
 }
+
+/* ==========================================
+   ERINNERUNGEN UND BENACHRICHTIGUNGEN
+   ========================================== */
+
+.reminder-card form {
+    gap: 12px;
+}
+
+.reminder-card .checkbox-label {
+    padding: 6px 0;
+    font-size: 15px;
+}
+
+#reminder-work-days {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.reminder-device {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    margin-top: 20px;
+    padding-top: 20px;
+
+    border-top: 1px solid var(--border);
+}
+
+.reminder-device h4 {
+    font-size: 15px;
+    font-weight: 650;
+}
+
+.reminder-device .button {
+    width: 100%;
+}
+
+.reminder-card button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
