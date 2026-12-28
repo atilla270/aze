@@ -119,6 +119,7 @@ let authRevision = 0;
 let normalSession = null;
 let normalAuthChecking = false;
 let normalAuthBlocked = false;
+let reminderState = newReminderState();
 let mfaChallenge = null;
 let mfaCodeBusy = false;
 let mfaManageBusy = false;
@@ -915,6 +916,7 @@ async function activateUser(user) {
     trashLoaded = false;
     pendingTrash = null;
     settings = { ...defaults };
+    resetReminderControls();
     selectedDay = null;
     settingsDirty = false;
     themeDirty = false;
@@ -966,41 +968,82 @@ $("logout-button").addEventListener(
     "click",
     async () => {
 
-        if (busy || passkeyBusy || passwordBusy || mfaManageBusy) {
+        if (busy || passkeyBusy || passwordBusy ||
+            mfaManageBusy || reminderState.busy) {
+
             showMessage("Bitte den laufenden Vorgang abschließen.", "error");
             return;
         }
-                if (!currentUser || normalAuthBlocked) return;
+
+        if (!currentUser || normalAuthBlocked) return;
 
         const userId = currentUser.id;
         const epoch = accountEpoch;
 
         if (!await askConfirm(
             "Abmelden?",
-            "Deine gespeicherten Daten bleiben erhalten.",
+            "Deine gespeicherten Daten bleiben erhalten. Benachrichtigungen werden auf diesem Gerät deaktiviert.",
             "Abmelden",
             "danger",
             "logout"
         )) return;
 
         if (!isActiveAccount(userId, epoch) ||
-            busy ||
-            passkeyBusy ||
-            passwordBusy ||
-            mfaManageBusy ||
-            normalAuthBlocked) return;
+            busy || passkeyBusy || passwordBusy ||
+            mfaManageBusy || normalAuthBlocked ||
+            reminderState.busy) return;
+
+        const state = reminderState;
+
+        state.busy = true;
+
+        renderReminderControls();
+
+        let signedOut = false;
 
         try {
 
+            const disconnected =
+                await disconnectReminderDevice(userId);
+
+            if (!isActiveAccount(userId, epoch) ||
+                normalAuthBlocked) return;
+
+            if (!disconnected && !await askConfirm(
+                "Benachrichtigungen",
+                "Die Benachrichtigungen konnten nicht sicher deaktiviert werden. Möchtest du dich trotzdem abmelden?",
+                "Trotzdem abmelden",
+                "danger",
+                "logout"
+            )) return;
+
+            if (!isActiveAccount(userId, epoch) ||
+                normalAuthBlocked) return;
+
             await result(
-                supabase.auth.signOut({
-                    scope: "local"
-                })
+                supabase.auth.signOut({ scope: "local" })
             );
+
+            signedOut = true;
 
         } catch (error) {
 
-            showMessage(errorText(error, "Abmeldung fehlgeschlagen. Bitte versuche es erneut."), "error");
+            showMessage(
+                errorText(error, "Abmeldung fehlgeschlagen. Bitte versuche es erneut."),
+                "error"
+            );
+
+        } finally {
+
+            if (reminderState === state) {
+
+                state.busy = false;
+
+                renderReminderControls();
+
+                if (!signedOut) void loadReminderControls();
+
+            }
 
         }
 
@@ -1332,7 +1375,8 @@ function showPage(pageName) {
         !currentUser ||
         normalAuthBlocked ||
         pageName === "account";
-
+    
+    if (pageName === "settings") void loadReminderControls();
     window.scrollTo({
         top: 0,
         behavior: "instant"
@@ -2580,6 +2624,7 @@ function renderTheme() {
 }
 
 function renderSettings() {
+    renderReminderControls();
     applyGlassStyle(
         pendingGlassStyle?.userId === currentUser?.id && pendingGlassStyle
             ? pendingGlassStyle.value : settings.glass_style
@@ -4753,7 +4798,7 @@ function clearMfaChallenge() {
 
 function lockNormalAuth() {
     normalAuthBlocked = true;
-
+    resetReminderControls();
     finishAppDialog(null);
     closeAvatarDialog();
     avatarSelection = null;
@@ -4831,6 +4876,7 @@ async function checkNormalAuth(session, revision) {
         await activateUser(session.user);
         if (revision !== authRevision) return;
         updateMfaControls();
+        if (!reminderState.loaded) void loadReminderControls();
         if (alreadyActive && revision === authRevision && !normalAuthBlocked) {
             if (!settingsRealtimeChannel) startSettingsRealtime(session.user.id, accountEpoch);
             if (!mfaManageBusy) refreshData();
@@ -5477,7 +5523,484 @@ $("trash-details")?.addEventListener("toggle", () => {
 });
 
 // ==========================================
-// 25. INITIALISIERUNG
+// 25. ERINNERUNGEN UND BENACHRICHTIGUNGEN
+// ==========================================
+
+const REMINDER_VAPID_PUBLIC_KEY = "BHf8dGucXBEZTlX0-dBo76NQ1rIgS5dWJ9BUD8CLpRPhoG9h-hLKje5qgybdAgW1iFZ3LFt_67liTV2a483Qgdk";
+
+function newReminderState() {
+    return {
+        loaded: false,
+        busy: false,
+        registration: null,
+        subscription: null,
+        registered: false
+    };
+}
+
+function reminderAccountActive(state, userId, epoch) {
+    return reminderState === state &&
+        isActiveAccount(userId, epoch) &&
+        !normalAuthBlocked;
+}
+
+function reminderPushSupported() {
+    return window.isSecureContext &&
+        "serviceWorker" in navigator &&
+        "PushManager" in window &&
+        "Notification" in window;
+}
+
+function renderReminderControls() {
+
+    if (!$("reminder-form")) return;
+
+    const state = reminderState;
+
+    const ready = Boolean(currentUser) &&
+        !normalAuthBlocked &&
+        state.loaded &&
+        !state.busy;
+
+    $("reminder-enabled").disabled = !ready;
+    $("reminder-time").disabled = !ready;
+    $("reminder-save").disabled = !ready;
+
+    $("reminder-device-toggle").disabled =
+        !ready ||
+        !state.registration ||
+        (!state.registered && Notification.permission === "denied");
+
+    $("reminder-device-toggle").textContent =
+        state.registered
+            ? "Benachrichtigungen deaktivieren"
+            : "Benachrichtigungen aktivieren";
+
+    const names = [
+        "Montag",
+        "Dienstag",
+        "Mittwoch",
+        "Donnerstag",
+        "Freitag",
+        "Samstag",
+        "Sonntag"
+    ];
+
+    const days = names.filter((_, i) =>
+        (settings.work_days ?? defaults.work_days).includes(i + 1)
+    );
+
+    $("reminder-work-days").textContent = currentUser
+        ? "Reguläre Arbeitstage: " + (days.join(", ") || "Keine")
+        : "Reguläre Arbeitstage werden geladen ...";
+
+}
+
+function resetReminderControls() {
+
+    reminderState = newReminderState();
+
+    if (!$("reminder-form")) return;
+
+    $("reminder-enabled").checked = false;
+    $("reminder-time").value = "20:00";
+
+    $("reminder-device-status").textContent =
+        "Benachrichtigungsstatus wird überprüft ...";
+
+    renderReminderControls();
+
+}
+
+function setReminderDeviceStatus(state) {
+
+    $("reminder-device-status").textContent =
+        Notification.permission === "denied"
+            ? "Benachrichtigungen sind blockiert. Bitte erlaube sie in den Geräteeinstellungen."
+            : state.registered
+                ? "Benachrichtigungen sind für dieses Gerät aktiviert."
+                : "Benachrichtigungen sind für dieses Gerät deaktiviert.";
+
+}
+
+
+// ERINNERUNGEN LADEN
+
+async function loadReminderControls() {
+
+    const state = reminderState;
+    const userId = currentUser?.id;
+    const epoch = accountEpoch;
+
+    const active = () =>
+        reminderAccountActive(state, userId, epoch);
+
+    if (!$("reminder-form") || !active() || state.busy) return;
+
+    state.busy = true;
+    state.loaded = false;
+    state.registration = null;
+    state.subscription = null;
+    state.registered = false;
+
+    $("reminder-device-status").textContent =
+        "Benachrichtigungsstatus wird überprüft ...";
+
+    renderReminderControls();
+
+    try {
+
+        const saved = await result(
+            supabase.from("reminder_settings")
+                .select("enabled,reminder_time")
+                .eq("user_id", userId)
+                .maybeSingle()
+        );
+
+        if (!active()) return;
+
+        $("reminder-enabled").checked =
+            saved?.enabled === true;
+
+        $("reminder-time").value =
+            saved?.reminder_time?.slice(0, 5) || "20:00";
+
+        state.loaded = true;
+
+        if (!reminderPushSupported()) {
+
+            $("reminder-device-status").textContent =
+                "Web-Push ist hier nicht verfügbar. Auf dem iPhone bitte ArbeitszeitPro vom Home-Bildschirm öffnen.";
+
+            return;
+
+        }
+
+        const registration =
+            await navigator.serviceWorker.getRegistration();
+
+        if (!active()) return;
+
+        if (!registration?.active) {
+
+            $("reminder-device-status").textContent =
+                "Bitte lade die App neu, um Benachrichtigungen einzurichten.";
+
+            return;
+
+        }
+
+        const subscription =
+            await registration.pushManager.getSubscription();
+
+        if (!active()) return;
+
+        if (subscription) {
+
+            const row = await result(
+                supabase.from("push_subscriptions")
+                    .select("id")
+                    .eq("user_id", userId)
+                    .eq("endpoint", subscription.endpoint)
+                    .maybeSingle()
+            );
+
+            if (!active()) return;
+
+            if (row) {
+
+                state.subscription = subscription;
+                state.registered = true;
+
+            } else {
+
+                await subscription.unsubscribe();
+
+                if (!active()) return;
+
+            }
+
+        }
+
+        state.registration = registration;
+
+        setReminderDeviceStatus(state);
+
+    } catch {
+
+        if (active()) {
+
+            $("reminder-device-status").textContent =
+                "Erinnerungen konnten nicht vollständig geladen werden. Bitte öffne die Einstellungen erneut.";
+
+        }
+
+    } finally {
+
+        if (reminderState === state) {
+            state.busy = false;
+            renderReminderControls();
+        }
+
+    }
+
+}
+
+
+// ERINNERUNGSEINSTELLUNGEN SPEICHERN
+
+$("reminder-form")?.addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const state = reminderState;
+    const userId = currentUser?.id;
+    const epoch = accountEpoch;
+
+    const active = () =>
+        reminderAccountActive(state, userId, epoch);
+
+    if (!active() || !state.loaded || state.busy) return;
+
+    const time = $("reminder-time").value;
+
+    if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+
+        showMessage(
+            "Bitte eine gültige Uhrzeit auswählen.",
+            "error"
+        );
+
+        return;
+
+    }
+
+    state.busy = true;
+
+    renderReminderControls();
+
+    try {
+
+        await result(
+            supabase.from("reminder_settings").upsert({
+                user_id: userId,
+                enabled: $("reminder-enabled").checked,
+                reminder_time: time + ":00"
+            }, {
+                onConflict: "user_id"
+            })
+        );
+
+        if (active()) {
+            showMessage("Erinnerungen gespeichert.");
+        }
+
+    } catch {
+
+        if (active()) {
+
+            showMessage(
+                "Erinnerungen konnten nicht gespeichert werden.",
+                "error"
+            );
+
+        }
+
+    } finally {
+
+        if (reminderState === state) {
+            state.busy = false;
+            renderReminderControls();
+        }
+
+    }
+
+});
+
+// GERÄTEBEZOGENE PUSH-BENACHRICHTIGUNGEN
+
+$("reminder-device-toggle")?.addEventListener("click", async () => {
+
+    const state = reminderState;
+    const userId = currentUser?.id;
+    const epoch = accountEpoch;
+
+    const active = () =>
+        reminderAccountActive(state, userId, epoch);
+
+    if (!active() ||
+        !state.loaded ||
+        state.busy ||
+        !state.registration) return;
+
+    state.busy = true;
+
+    renderReminderControls();
+
+    let newSubscription = null;
+
+    try {
+
+        if (state.registered) {
+
+            const subscription = state.subscription;
+
+            await result(
+                supabase.from("push_subscriptions")
+                    .delete()
+                    .eq("user_id", userId)
+                    .eq("endpoint", subscription.endpoint)
+            );
+
+            await subscription.unsubscribe().catch(() => {});
+
+            if (!active()) return;
+
+            state.subscription = null;
+            state.registered = false;
+
+        } else {
+
+            if (!/^[A-Za-z0-9_-]{87}$/.test(REMINDER_VAPID_PUBLIC_KEY)) {
+
+                throw new Error("VAPID public key invalid");
+
+            }
+
+            const key = Uint8Array.from(
+                atob(
+                    REMINDER_VAPID_PUBLIC_KEY
+                        .replace(/-/g, "+")
+                        .replace(/_/g, "/") + "="
+                ),
+                char => char.charCodeAt(0)
+            );
+
+            newSubscription =
+                await state.registration.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: key
+                });
+
+            if (!active()) return;
+
+            const data = newSubscription.toJSON();
+
+            await result(
+                supabase.from("push_subscriptions").upsert({
+                    user_id: userId,
+                    endpoint: newSubscription.endpoint,
+                    p256dh: data.keys.p256dh,
+                    auth_secret: data.keys.auth
+                }, {
+                    onConflict: "endpoint"
+                })
+            );
+
+            if (!active()) return;
+
+            state.subscription = newSubscription;
+            state.registered = true;
+
+            newSubscription = null;
+
+        }
+
+        setReminderDeviceStatus(state);
+
+        showMessage(
+            state.registered
+                ? "Benachrichtigungen aktiviert."
+                : "Benachrichtigungen deaktiviert."
+        );
+
+    } catch {
+
+        if (active()) {
+
+            setReminderDeviceStatus(state);
+
+            showMessage(
+                "Benachrichtigungen konnten nicht geändert werden.",
+                "error"
+            );
+
+        }
+
+    } finally {
+
+        if (newSubscription) {
+
+            await newSubscription.unsubscribe().catch(() => {});
+
+        }
+
+        if (reminderState === state) {
+
+            state.busy = false;
+
+            renderReminderControls();
+
+        }
+
+    }
+
+});
+
+// BENACHRICHTIGUNGEN BEI ABMELDUNG TRENNEN
+
+async function disconnectReminderDevice(userId) {
+
+    if (!reminderPushSupported()) return true;
+
+    try {
+
+        const registration =
+            await navigator.serviceWorker.getRegistration();
+
+        const subscription =
+            await registration?.pushManager.getSubscription();
+
+        if (!subscription) return true;
+
+        let removed = false;
+
+        try {
+
+            const rows = await result(
+                supabase.from("push_subscriptions")
+                    .delete()
+                    .eq("user_id", userId)
+                    .eq("endpoint", subscription.endpoint)
+                    .select("id")
+            );
+
+            removed = rows.length > 0;
+
+        } catch {}
+
+        try {
+
+            const unsubscribed = await subscription.unsubscribe();
+
+            return unsubscribed || removed ||
+                !(await registration.pushManager.getSubscription());
+
+        } catch {
+
+            return removed;
+
+        }
+
+    } catch {
+
+        return false;
+
+    }
+
+}
+// ==========================================
+// 26. INITIALISIERUNG
 // ==========================================
 resetEntryForm();
 
