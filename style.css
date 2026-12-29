@@ -5915,3 +5915,86 @@ body:has(.app-dialog[open]) {
     }
 
 }
+/* ==========================================
+   KOMPAKTE NAVIGATION
+   ========================================== */
+
+.nav-mobile-label {
+    display: none;
+}
+
+
+/* DESKTOP-NAVIGATION */
+
+@media (min-width: 601px) {
+
+    .navigation {
+        padding: 5px;
+        gap: 4px;
+    }
+
+    .navigation .nav-item {
+        flex-direction: row;
+        min-height: 44px;
+        padding: 8px 6px;
+        gap: 8px;
+    }
+
+    .navigation .nav-icon {
+        width: 20px;
+        height: 20px;
+    }
+
+    .navigation .nav-label {
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+}
+
+
+/* TABLET-NAVIGATION */
+
+@media (min-width: 601px) and (max-width: 900px) {
+
+    .navigation .nav-item {
+        gap: 4px;
+        padding: 8px 3px;
+    }
+
+    .navigation .nav-icon {
+        width: 18px;
+        height: 18px;
+    }
+
+    .navigation .nav-label {
+        font-size: 11px;
+    }
+
+}
+
+
+/* SMARTPHONE-NAVIGATION MIT BESCHRIFTUNG */
+
+@media (max-width: 600px) {
+
+    .navigation .nav-item,
+    :root[data-glass-style="glass"] .navigation .nav-item {
+        padding: 6px 2px;
+        gap: 3px;
+    }
+
+    .navigation .nav-item .nav-icon {
+        width: 22px;
+        height: 22px;
+    }
+
+    .navigation .nav-mobile-label {
+        display: block;
+        font-size: clamp(9px, 2.6vw, 10px);
+        font-weight: 600;
+        line-height: 1.1;
+        white-space: nowrap;
+    }
+
+}
