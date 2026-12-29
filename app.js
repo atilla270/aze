@@ -905,7 +905,7 @@ async function activateUser(user) {
 
     // Bei jedem Kontowechsel alte Daten und laufende Anzeigefunktionen invalidieren.
     finishAppDialog(null);
-
+    closePeriodPicker();
     accountEpoch++;
     const epoch = accountEpoch;
     currentUser = user || null;
@@ -2348,6 +2348,274 @@ $("next-year").addEventListener(
 
     }
 );
+// ==========================================
+// MONATS- UND JAHRESAUSWAHL
+// ==========================================
+
+function getPeriodSelection(source) {
+
+    if (source === "dashboard") {
+        return {
+            year: dashboardMonth.getFullYear(),
+            month: dashboardMonth.getMonth()
+        };
+    }
+
+    if (source === "calendar") {
+        return {
+            year: calendarMonth.getFullYear(),
+            month: calendarMonth.getMonth()
+        };
+    }
+
+    if (source === "statistics") {
+        return {
+            year: statisticsYear,
+            month: null
+        };
+    }
+
+    return null;
+
+}
+
+
+function getPeriodPickerYear() {
+
+    const field = $("period-picker-year");
+    const year = field.valueAsNumber;
+
+    return field.validity.valid && Number.isInteger(year)
+        ? year
+        : null;
+
+}
+
+
+function updatePeriodPicker() {
+
+    const dialog = $("period-picker");
+    const selected = getPeriodSelection(dialog.dataset.source);
+
+    if (!selected) return;
+
+    const field = $("period-picker-year");
+    const year = getPeriodPickerYear();
+
+    $("period-year-previous").disabled =
+        year !== null && year <= Number(field.min);
+
+    $("period-year-next").disabled =
+        year !== null && year >= Number(field.max);
+
+    $("period-confirm-year").disabled = year === null;
+
+    dialog.querySelectorAll("[data-period-month]").forEach(button => {
+
+        const month = Number(button.dataset.periodMonth);
+
+        const active =
+            selected.year === year &&
+            selected.month === month;
+
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+        button.setAttribute("aria-label", monthNames[month]);
+        button.disabled = year === null;
+
+    });
+
+}
+
+
+function openPeriodPicker(source) {
+
+    const dialog = $("period-picker");
+    const selected = getPeriodSelection(source);
+
+    if (!dialog || dialog.open || !selected ||
+        !currentUser || normalAuthBlocked ||
+        $("app-dialog")?.open) return;
+
+    dialog.dataset.source = source;
+
+    const yearOnly = source === "statistics";
+
+    $("period-picker-title").textContent =
+        yearOnly ? "Jahr auswählen" : "Monat auswählen";
+
+    $("period-picker-year").value = selected.year;
+
+    $("period-months").hidden = yearOnly;
+    $("period-confirm-year").hidden = !yearOnly;
+
+    updatePeriodPicker();
+
+    dialog.showModal();
+
+    $("period-picker-close").focus();
+
+}
+
+
+function closePeriodPicker() {
+
+    const dialog = $("period-picker");
+
+    if (!dialog) return;
+
+    if (dialog.open) dialog.close();
+
+    delete dialog.dataset.source;
+
+}
+
+
+function changePeriodPickerYear(amount) {
+
+    const dialog = $("period-picker");
+
+    if (!dialog?.open) return;
+
+    const selected = getPeriodSelection(dialog.dataset.source);
+
+    if (!selected) return;
+
+    const field = $("period-picker-year");
+    const year = getPeriodPickerYear() ?? selected.year;
+
+    field.value = Math.min(
+        Number(field.max),
+        Math.max(Number(field.min), year + amount)
+    );
+
+    updatePeriodPicker();
+
+}
+
+
+function applyPeriodSelection(month = null) {
+
+    const dialog = $("period-picker");
+
+    if (!dialog?.open || !currentUser || normalAuthBlocked) return;
+
+    const source = dialog.dataset.source;
+    const year = getPeriodPickerYear();
+
+    if (year === null) {
+        $("period-picker-year").reportValidity();
+        return;
+    }
+
+    if (source === "statistics") {
+
+        statisticsYear = year;
+
+        closePeriodPicker();
+        renderStatistics();
+
+    } else if (Number.isInteger(month) && month >= 0 && month <= 11) {
+
+        if (source === "dashboard") {
+
+            dashboardMonth = new Date(year, month, 1);
+
+            closePeriodPicker();
+            renderDashboard();
+
+        } else if (source === "calendar") {
+
+            calendarMonth = new Date(year, month, 1);
+            selectedDay = null;
+
+            closePeriodPicker();
+            renderCalendar();
+
+        }
+
+    }
+
+}
+
+
+// EREIGNISSE DER ZEITRAUMAUSWAHL
+
+$("dashboard-period-button")?.addEventListener(
+    "click",
+    () => openPeriodPicker("dashboard")
+);
+
+$("calendar-period-button")?.addEventListener(
+    "click",
+    () => openPeriodPicker("calendar")
+);
+
+$("statistics-period-button")?.addEventListener(
+    "click",
+    () => openPeriodPicker("statistics")
+);
+
+$("period-picker-close")?.addEventListener(
+    "click",
+    closePeriodPicker
+);
+
+$("period-year-previous")?.addEventListener(
+    "click",
+    () => changePeriodPickerYear(-1)
+);
+
+$("period-year-next")?.addEventListener(
+    "click",
+    () => changePeriodPickerYear(1)
+);
+
+$("period-picker-year")?.addEventListener(
+    "input",
+    updatePeriodPicker
+);
+
+$("period-confirm-year")?.addEventListener(
+    "click",
+    () => applyPeriodSelection()
+);
+
+$("period-picker-year")?.addEventListener("keydown", event => {
+
+    if (event.key === "Enter" &&
+        $("period-picker")?.dataset.source === "statistics") {
+
+        event.preventDefault();
+
+        applyPeriodSelection();
+
+    }
+
+});
+
+document.querySelectorAll("#period-months [data-period-month]")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            applyPeriodSelection(
+                Number(button.dataset.periodMonth)
+            );
+
+        });
+
+    });
+
+$("period-picker")?.addEventListener("close", event => {
+
+    if (!event.currentTarget.open) {
+
+        delete event.currentTarget.dataset.source;
+
+    }
+
+});
 
 
 // ==========================================
@@ -4870,6 +5138,7 @@ function lockNormalAuth() {
     normalAuthBlocked = true;
     resetReminderControls();
     finishAppDialog(null);
+    closePeriodPicker();
     closeAvatarDialog();
     avatarSelection = null;
     $("avatar-file").value = "";
