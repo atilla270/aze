@@ -1498,9 +1498,17 @@ function renderDashboard() {
 
     status.textContent = payment?.paid
 
-        ? `${formatMoney(payment.amount)} ausgezahlt`
+    ? `${formatMoney(payment.amount)} ausgezahlt`
 
-        : "Noch keine Auszahlung erfasst";
+    : list.length === 0
+
+        ? "Keine Einträge"
+
+        : totals.salary > 0
+
+            ? "Offen"
+
+            : "Keine Auszahlung";
 
 }
 
