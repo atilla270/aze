@@ -1161,6 +1161,7 @@ async function refreshData(force = false) {
 
             }
 
+            updateCalculationPreview();
             updateSync(
                 "Synchronisiert · " +
                 new Date().toLocaleTimeString("de-DE"),
@@ -1558,7 +1559,9 @@ function resetEntryForm(date = dateString(new Date())) {
         settings.hourly_rate;
 
     $("entry-notes").value = "";
-
+    if ($("entry-options")) {
+        $("entry-options").open = false;
+    }
     $("entry-form-title").textContent =
         "Neue Arbeitszeit";
 
@@ -1650,8 +1653,56 @@ function readEntryForm() {
 
 }
 
+function updateEntryOptionsSummary() {
+
+    const details = $("entry-options");
+    const summary = $("entry-options-values");
+
+    if (!details || !summary) return;
+
+    const pause = $("break-minutes");
+    const rate = $("entry-hourly-rate");
+
+    const pauseLabel =
+        pause.value !== "" && pause.validity.valid
+            ? `${Number(pause.value)} Min. Pause`
+            : "Pause prüfen";
+
+    const rateLabel =
+        rate.value !== "" && rate.validity.valid
+            ? `${formatMoney(Number(rate.value))}/Std.`
+            : "Stundenlohn prüfen";
+
+    const parts = [pauseLabel, rateLabel];
+
+    if ($("overnight").checked) {
+        parts.push("Über Nacht");
+    }
+
+    if ($("entry-notes").value.trim()) {
+        parts.push("Notiz");
+    }
+
+    summary.textContent = parts.join(" · ");
+
+    const start = $("start-time").value;
+    const end = $("end-time").value;
+
+    if (
+        start &&
+        end &&
+        end <= start &&
+        !$("overnight").checked
+    ) {
+        details.open = true;
+    }
+
+}
+
+
 function updateCalculationPreview() {
 
+    updateEntryOptionsSummary();
     try {
 
         const entry = readEntryForm();
@@ -1681,6 +1732,13 @@ $("entry-form").addEventListener(
     updateCalculationPreview
 );
 
+$("entry-options")?.addEventListener(
+    "invalid",
+    () => {
+        $("entry-options").open = true;
+    },
+    true
+);
 $("entry-form").addEventListener(
     "submit",
     async event => {
@@ -1697,6 +1755,9 @@ $("entry-form").addEventListener(
 
         } catch (error) {
 
+                        if ($("entry-options")) {
+                $("entry-options").open = true;
+            }
             showMessage(errorText(error), "error");
 
             return;
@@ -1830,6 +1891,17 @@ async function editEntry(id) {
 
     $("cancel-edit").hidden = false;
 
+        const options = $("entry-options");
+
+    if (options) {
+        options.open =
+            $("overnight").checked ||
+            Boolean($("entry-notes").value.trim()) ||
+            Number($("break-minutes").value) !==
+                Number(settings.default_break_minutes) ||
+            Number($("entry-hourly-rate").value) !==
+                Number(settings.hourly_rate);
+    }
     updateCalculationPreview();
     entryFormBaseline = entryFormSnapshot();
 
