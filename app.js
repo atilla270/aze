@@ -2445,9 +2445,15 @@ function renderPayments() {
     const year = statisticsYear;
 
 const pdfButton = actionButton(
-    "Arbeitszeitnachweis (PDF)",
-    "button secondary",
+    "PDF",
+    "button secondary payment-pdf-button",
     () => exportMonthPdf(year, month)
+);
+
+pdfButton.title = "Arbeitszeitnachweis (PDF)";
+pdfButton.setAttribute(
+    "aria-label",
+    "Arbeitszeitnachweis (PDF) für " + name + " " + year
 );
 
 const actions = node("div", "payment-actions");
