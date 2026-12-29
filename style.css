@@ -6173,3 +6173,156 @@ body:has(.app-dialog[open]) {
     }
 
 }
+/* ==========================================
+   MONATS- UND JAHRESAUSWAHL
+   ========================================== */
+
+.month-navigation .period-trigger,
+.year-navigation .period-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    gap: 10px;
+    min-width: 0;
+    max-width: 280px;
+    width: auto;
+    height: auto;
+    min-height: 44px;
+    padding: 8px 12px;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 650;
+    line-height: 1.2;
+}
+
+.period-trigger-chevron {
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    margin-top: -3px;
+    border-right: 2px solid var(--primary);
+    border-bottom: 2px solid var(--primary);
+    transform: rotate(45deg);
+}
+
+
+/* AUSWAHLFENSTER */
+
+.period-dialog {
+    max-width: 380px;
+    padding: 20px;
+}
+
+.period-picker-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.period-picker-heading h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+#period-picker-close {
+    width: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    padding: 0;
+    font-size: 26px;
+    font-weight: 400;
+    line-height: 1;
+}
+
+
+/* JAHRESAUSWAHL */
+
+.period-year-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: end;
+    gap: 10px;
+}
+
+.period-year-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+#period-picker-year {
+    min-height: 44px;
+    text-align: center;
+    font-size: 17px;
+    font-weight: 650;
+}
+
+.period-year-row > button,
+.period-months > button {
+    min-height: 44px;
+    padding: 8px;
+    background: var(--surface-secondary);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.period-year-row > button {
+    color: var(--primary);
+    font-size: 17px;
+}
+
+
+/* MONATSAUSWAHL */
+
+.period-months {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.period-months > button:hover,
+.period-year-row > button:hover {
+    background: var(--primary-soft);
+}
+
+.period-months > button.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+#period-confirm-year {
+    width: 100%;
+    margin-top: 16px;
+}
+
+
+/* SMARTPHONE-ANSICHT */
+
+@media (max-width: 600px) {
+
+    .month-navigation,
+    .year-navigation {
+        gap: 8px;
+    }
+
+    .month-navigation .period-trigger,
+    .year-navigation .period-trigger {
+        font-size: 15px;
+        gap: 8px;
+        padding: 8px;
+    }
+
+    .period-dialog {
+        padding: 16px;
+    }
+
+}
