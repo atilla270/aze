@@ -5799,3 +5799,119 @@ body:has(.app-dialog[open]) {
     opacity: 0.55;
     cursor: not-allowed;
 }
+/* ==========================================
+   KOMPAKTE ARBEITSZEITERFASSUNG
+   ========================================== */
+
+#entries .entry-form-card {
+    padding: 18px;
+}
+
+#entries .entry-form-card h3 {
+    margin-bottom: 12px;
+}
+
+#entry-form {
+    gap: 12px;
+}
+
+#entry-form .entry-main-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#entry-form .entry-secondary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#entry-form .form-grid > div,
+#entry-form .entry-notes-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+#entry-form input:not([type="checkbox"]):not([type="hidden"]),
+#entry-form textarea {
+    min-height: 44px;
+    padding: 8px 10px;
+}
+
+#entry-form textarea {
+    min-height: 64px;
+}
+
+#entry-form .checkbox-label {
+    min-height: 44px;
+    padding: 4px 0;
+}
+
+#entry-form .calculation-preview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 12px;
+}
+
+#entry-form .entry-result {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+#entry-form .entry-result span {
+    font-size: 12px;
+}
+
+#entry-form .entry-result strong {
+    text-align: left;
+    font-size: 18px;
+}
+
+#entry-form > .button.primary {
+    margin-top: 0;
+}
+
+#entries .entries-list-card {
+    padding: 8px 18px;
+}
+
+#entries-details[open] > #entries-list {
+    margin-top: 8px;
+    border-top: 1px solid var(--border);
+}
+
+
+/* SMARTPHONE-ANSICHT */
+
+@media (max-width: 600px) {
+
+    #entries .entry-form-card {
+        padding: 14px;
+    }
+
+    #entry-form {
+        gap: 10px;
+    }
+
+    #entry-form .entry-main-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    #entry-form .entry-date-field {
+        grid-column: 1 / -1;
+    }
+
+    #entry-form .entry-secondary-grid {
+        gap: 8px;
+    }
+
+    #entries .entries-list-card {
+        padding: 6px 14px;
+    }
+
+}
