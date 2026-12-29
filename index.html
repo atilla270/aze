@@ -600,11 +600,11 @@
 
                 <div class="card">
 
-                    <h3>Letzte Arbeitszeiten</h3>
+    <h3>Letzte Arbeitszeiten</h3>
 
-                    <div id="recent-entries"></div>
+    <div id="recent-entries"></div>
 
-                </div>
+</div>
 
                 <button id="quick-add-button" class="button primary">
                     + Arbeitszeit hinzufügen
@@ -622,100 +622,131 @@
                     <p>Erfasse und verwalte deine Schichten</p>
                 </div>
 
-                <div class="card">
+                <div class="card entry-form-card">
 
-                    <h3 id="entry-form-title">Neue Arbeitszeit</h3>
+    <h3 id="entry-form-title">Neue Arbeitszeit</h3>
 
-                    <form id="entry-form">
+    <form id="entry-form">
 
-                        <input type="hidden" id="entry-id">
+        <input type="hidden" id="entry-id">
 
-                        <label for="work-date">Datum</label>
-                        <input type="date" id="work-date" required>
+        <div class="form-grid entry-main-grid">
 
-                        <div class="form-grid">
+            <div class="entry-date-field">
+                <label for="work-date">Datum</label>
+                <input type="date" id="work-date" required>
+            </div>
 
-                            <div>
-                                <label for="start-time">Arbeitsbeginn</label>
-                                <input type="time" id="start-time" required>
-                            </div>
+            <div>
+                <label for="start-time">Arbeitsbeginn</label>
+                <input type="time" id="start-time" required>
+            </div>
 
-                            <div>
-                                <label for="end-time">Arbeitsende</label>
-                                <input type="time" id="end-time" required>
-                            </div>
+            <div>
+                <label for="end-time">Arbeitsende</label>
+                <input type="time" id="end-time" required>
+            </div>
 
-                        </div>
+        </div>
 
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="overnight">
-                            Arbeitsende am nächsten Tag
-                        </label>
+        <label class="checkbox-label">
+            <input type="checkbox" id="overnight">
+            Arbeitsende am nächsten Tag
+        </label>
 
-                        <label for="break-minutes">Pause in Minuten</label>
+        <div class="form-grid entry-secondary-grid">
 
-                        <input
-                            type="number"
-                            id="break-minutes"
-                            min="0"
-                            step="1"
-                            value="0"
-                            required
-                        >
+            <div>
+                <label for="break-minutes">Pause (Min.)</label>
 
-                        <label for="entry-hourly-rate">Stundenlohn (€)</label>
+                <input
+                    type="number"
+                    id="break-minutes"
+                    min="0"
+                    step="1"
+                    value="0"
+                    required
+                >
+            </div>
 
-                        <input
-                            type="number"
-                            id="entry-hourly-rate"
-                            min="0"
-                            step="0.01"
-                            required
-                        >
+            <div>
+                <label for="entry-hourly-rate">Stundenlohn (€)</label>
 
-                        <label for="entry-notes">Notizen (optional)</label>
+                <input
+                    type="number"
+                    id="entry-hourly-rate"
+                    min="0"
+                    step="0.01"
+                    required
+                >
+            </div>
 
-                        <textarea
-                            id="entry-notes"
-                            rows="3"
-                            placeholder="Notiz zur Schicht"
-                        ></textarea>
+        </div>
 
-                        <div class="calculation-preview">
+        <div class="entry-notes-field">
 
-                            <span>Nettoarbeitszeit</span>
-                            <strong id="calculated-hours">0 Std.</strong>
+            <label for="entry-notes">Notizen (optional)</label>
 
-                            <span>Bruttolohn</span>
-                            <strong id="calculated-salary">0,00 €</strong>
+            <textarea
+                id="entry-notes"
+                rows="2"
+                placeholder="Notiz zur Schicht"
+            ></textarea>
 
-                        </div>
+        </div>
 
-                        <button type="submit" class="button primary">
-                            Arbeitszeit speichern
-                        </button>
+        <div class="calculation-preview">
 
-                        <button
-                            type="button"
-                            id="cancel-edit"
-                            class="button secondary"
-                            hidden
-                        >
-                            Bearbeitung abbrechen
-                        </button>
+            <div class="entry-result">
+                <span>Nettoarbeitszeit</span>
+                <strong id="calculated-hours">0 Std.</strong>
+            </div>
 
-                    </form>
+            <div class="entry-result">
+                <span>Bruttolohn</span>
+                <strong id="calculated-salary">0,00 €</strong>
+            </div>
 
-                </div>
+        </div>
 
-                <div class="card">
+        <button type="submit" class="button primary">
+            Arbeitszeit speichern
+        </button>
 
-                    <h3>Erfasste Arbeitszeiten</h3>
+        <button
+            type="button"
+            id="cancel-edit"
+            class="button secondary"
+            hidden
+        >
+            Bearbeitung abbrechen
+        </button>
 
-                    <div id="entries-list"></div>
+    </form>
 
-                </div>
+</div>
 
+                <div class="card entries-list-card">
+
+    <details id="entries-details" class="trash-details">
+
+        <summary class="trash-summary">
+
+            <span class="trash-heading">
+                Erfasste Arbeitszeiten
+            </span>
+
+            <span id="entries-count" class="trash-count" role="status">
+                0
+            </span>
+
+        </summary>
+
+        <div id="entries-list"></div>
+
+    </details>
+
+</div>
 
                 <!-- PAPIERKORB -->
 
@@ -1805,9 +1836,8 @@
         <!-- 09. FUSSZEILE -->
 
         <footer class="app-footer">
-            <p>Arbeitszeiterfassung · Version 1.0</p>
-            <p>Persönliche Arbeitszeit- und Lohnerfassung</p>
-        </footer>
+    <p>ArbeitszeitPro<span id="app-version"></span></p>
+</footer>
 
     </div>
 
