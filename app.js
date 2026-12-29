@@ -5350,11 +5350,104 @@ function lockNormalAuth() {
     clearMfaEnrollment();
 }
 
+// AUTHENTICATOR-ANZEIGENAMEN
+
+function mfaNameKey(factorId) {
+
+    return "arbeitszeit_mfa_name_" + factorId;
+
+}
+
+
+function mfaDisplayName(factor, user) {
+
+    const name =
+        user?.user_metadata?.[mfaNameKey(factor.id)];
+
+    if (
+        typeof name === "string" &&
+        name.trim() &&
+        name.length <= 120
+    ) {
+        return name.trim();
+    }
+
+    return factor.friendly_name || "Authenticator";
+
+}
+
+
+async function renameMfaFactor(
+    factor,
+    userId,
+    epoch,
+    displayName
+) {
+
+    if (
+        !isActiveAccount(userId, epoch) ||
+        normalAuthBlocked ||
+        mfaEnrollment ||
+        mfaManageBusy ||
+        busy ||
+        passkeyBusy ||
+        passwordBusy
+    ) return;
+
+    const name = await askText(
+        "Authenticator umbenennen",
+        "Name des Authenticators",
+        displayName
+    );
+
+    if (
+        !name ||
+        name === displayName ||
+        !isActiveAccount(userId, epoch) ||
+        normalAuthBlocked ||
+        mfaEnrollment
+    ) return;
+
+    await runMfaManagement(async active => {
+
+        const { all } = await result(
+            supabase.auth.mfa.listFactors()
+        );
+
+        if (!active() || normalAuthBlocked) return;
+
+        if (!all.some(f =>
+            f.id === factor.id &&
+            f.factor_type === "totp" &&
+            f.status === "verified"
+        )) {
+            throw new AppError(
+                "Dieser Authenticator ist nicht mehr verfügbar."
+            );
+        }
+
+        await result(
+            supabase.auth.updateUser({
+                data: {
+                    [mfaNameKey(factor.id)]: name
+                }
+            })
+        );
+
+        return "Authenticator umbenannt.";
+
+    });
+
+}
 function showMfaChallenge(mode, user, factors) {
     if (!$("mfa-code-form")) throw new AppError("Bitte aktualisiere die Anwendung.");
     const choice = $("mfa-factor-choice");
     const previous = mfaChallenge?.userId === user.id ? choice.value : "";
-    choice.replaceChildren(...factors.map(f => new Option(f.friendly_name || "Authenticator", f.id)));
+        choice.replaceChildren(
+        ...factors.map(
+            f => new Option(mfaDisplayName(f, user), f.id)
+        )
+    );
     if (factors.some(f => f.id === previous)) choice.value = previous;
     if (mfaChallenge?.userId !== user.id || mfaChallenge?.mode !== mode) {
         $("mfa-code").value = "";
@@ -5556,8 +5649,24 @@ async function loadMfaSettings() {
     const request = {};
     mfaListRequest = request;
     try {
-        const { all } = await result(supabase.auth.mfa.listFactors());
-        if (mfaListRequest !== request || !isActiveAccount(userId, epoch)) return;
+                const { all } = await result(
+            supabase.auth.mfa.listFactors()
+        );
+
+        if (
+            mfaListRequest !== request ||
+            !isActiveAccount(userId, epoch)
+        ) return;
+
+        const { user } = await result(
+            supabase.auth.getUser()
+        );
+
+        if (
+            mfaListRequest !== request ||
+            !isActiveAccount(userId, epoch) ||
+            user?.id !== userId
+        ) return;
         const factors = all.filter(f => f.factor_type === "totp");
         const count = factors.filter(f => f.status === "verified").length;
         $("mfa-status").textContent = count ? `Aktiviert (${count})` : "Nicht aktiviert";
@@ -5566,9 +5675,66 @@ async function loadMfaSettings() {
         for (const factor of factors) {
             const verified = factor.status === "verified";
             const item = node("div", "passkey-item");
-            const info = node("div");
-            info.append(node("strong", "", factor.friendly_name || "Authenticator"),
-                node("p", "entry-meta", verified ? "Bestätigt" : "Einrichtung nicht abgeschlossen"));
+                        const info = node("div");
+
+            const nameRow = node("div", "mfa-factor-name");
+
+            const displayName = mfaDisplayName(factor, user);
+
+            nameRow.append(
+                node("strong", "", displayName)
+            );
+
+            if (verified) {
+
+                const rename = actionButton(
+                    "",
+                    "mfa-rename-button",
+                    async () => {
+                        await renameMfaFactor(
+                            factor,
+                            userId,
+                            epoch,
+                            displayName
+                        );
+                    }
+                );
+
+                rename.title = "Authenticator umbenennen";
+
+                rename.setAttribute(
+                    "aria-label",
+                    "Authenticator " + displayName + " umbenennen"
+                );
+
+                rename.setAttribute(
+                    "aria-haspopup",
+                    "dialog"
+                );
+
+                const icon = $("avatar-edit-button")
+                    ?.querySelector("svg");
+
+                if (icon) {
+                    rename.append(icon.cloneNode(true));
+                } else {
+                    rename.textContent = "✎";
+                }
+
+                nameRow.append(rename);
+
+            }
+
+            info.append(
+                nameRow,
+                node(
+                    "p",
+                    "entry-meta",
+                    verified
+                        ? "Bestätigt"
+                        : "Einrichtung nicht abgeschlossen"
+                )
+            );
                         item.append(info, actionButton(verified && count === 1 ? "2FA deaktivieren" : "Entfernen", "button danger", async () => {
                 if (!isActiveAccount(userId, epoch) || mfaEnrollment) return;
 
