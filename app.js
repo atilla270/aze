@@ -3379,28 +3379,67 @@ $("export-csv").addEventListener(
     "click",
     () => {
 
-        const rows = [[
+                const rows = [[
 
             "Datum",
             "Arbeitsbeginn",
             "Arbeitsende",
+            "Enddatum bei Nachtschicht",
             "Pause in Minuten",
             "Arbeitsstunden",
-            "Stundenlohn",
-            "Bruttolohn",
+            "Stundenlohn (€)",
+            "Bruttolohn je Schicht (€)",
+            "Tagesverdienst (€)",
             "Notizen"
 
         ]];
 
+        const dailyTotals = new Map();
+
+        let totalCents = 0;
+
+        const money = cents =>
+            (cents / 100)
+                .toFixed(2)
+                .replace(".", ",");
+
         entries.forEach(entry => {
+
+            const cents = Math.round(
+                calculateSalary(entry) * 100
+            );
+
+            dailyTotals.set(
+                entry.work_date,
+                (dailyTotals.get(entry.work_date) || 0)
+                    + cents
+            );
+
+            totalCents += cents;
+
+        });
+
+        const shownDays = new Set();
+
+        entries.forEach(entry => {
+
+            const day = entry.work_date;
+
+            const first = !shownDays.has(day);
+
+            shownDays.add(day);
 
             rows.push([
 
-                formatDate(entry.work_date),
+                formatDate(day),
 
-                entry.start_time.replace("T", " "),
+                entry.start_time.slice(11, 16),
 
-                entry.end_time.replace("T", " "),
+                entry.end_time.slice(11, 16),
+
+                entry.end_time.slice(0, 10) !== day
+                    ? formatDate(entry.end_time)
+                    : "",
 
                 entry.break_minutes,
 
@@ -3412,15 +3451,39 @@ $("export-csv").addEventListener(
                     .toFixed(2)
                     .replace(".", ","),
 
-                calculateSalary(entry)
-                    .toFixed(2)
-                    .replace(".", ","),
+                money(
+                    Math.round(
+                        calculateSalary(entry) * 100
+                    )
+                ),
+
+                first
+                    ? money(dailyTotals.get(day))
+                    : "",
 
                 entry.notes || ""
 
             ]);
 
         });
+
+
+        // GESAMTVERDIENST
+
+        rows.push([
+
+            "GESAMT",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            money(totalCents),
+            ""
+
+        ]);
 
         const content = "\uFEFF" + rows.map(
 
