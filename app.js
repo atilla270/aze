@@ -2278,9 +2278,25 @@ function renderMonthlyChart() {
         ).salary
     );
 
-    const maximum = Math.max(1, ...values);
+    if (!values.some(amount => Math.round(amount * 100) !== 0)) {
 
-    values.forEach((amount, index) => {
+    container.append(
+        node(
+            "p",
+            "empty-state",
+            "Keine Einnahmen in diesem Jahr."
+        )
+    );
+
+    return;
+
+}
+
+const maximum = Math.max(1, ...values);
+
+values.forEach((amount, index) => {
+
+    if (Math.round(amount * 100) === 0) return;
 
         const row = node("div", "chart-row");
 
@@ -2625,67 +2641,69 @@ $("period-picker")?.addEventListener("close", event => {
 function renderPayments() {
 
     const container = $("payments-list");
+    const year = statisticsYear;
+
+    const previous = container.querySelector(".zero-payments-details");
+
+    const keepOpen =
+        previous?.open &&
+        previous.dataset.year === String(year);
 
     container.replaceChildren();
+
+    const visibleRows = node("div", "payment-visible-list");
+    const zeroRows = node("div", "zero-payments-list");
+
+    let visibleCount = 0;
+    let zeroCount = 0;
 
     monthNames.forEach((name, index) => {
 
         const month = index + 1;
 
         const calculated = summarize(
-
-            getMonthEntries(
-                statisticsYear,
-                month
-            )
-
+            getMonthEntries(year, month)
         ).salary;
 
         const payment = payments.find(
-            item =>
-                item.year === statisticsYear &&
-                item.month === month
+            item => item.year === year &&
+                    item.month === month
         );
 
-        const row = node("div", "payment-item");
+        const isZero =
+            Math.round(calculated * 100) === 0 &&
+            !payment?.paid;
 
+        const row = node("div", "payment-item");
         const info = node("div");
 
         info.append(
-
             node("strong", "", name),
-
             node(
                 "p",
                 "entry-meta",
                 "Berechnet: " + formatMoney(calculated)
             )
-
         );
 
         if (payment?.paid) {
 
             info.append(
-
                 node(
                     "p",
                     "entry-meta",
-                    "Ausgezahlt: " +
-                    formatMoney(payment.amount)
+                    "Ausgezahlt: " + formatMoney(payment.amount)
                 )
-
             );
 
             if (payment.payment_date) {
 
                 info.append(
-
                     node(
                         "p",
                         "entry-meta",
                         formatDate(payment.payment_date)
                     )
-
                 );
 
             }
@@ -2693,59 +2711,101 @@ function renderPayments() {
         }
 
         const badge = node(
-
             "span",
-
             payment?.paid
                 ? "payment-badge paid"
                 : "payment-badge unpaid",
-
             payment?.paid
                 ? "Ausgezahlt"
-                : "Offen"
-
+                : isZero
+                    ? "Keine Einnahmen"
+                    : "Offen"
         );
 
         const button = actionButton(
-
             payment?.paid
                 ? "Bearbeiten"
                 : "Auszahlung erfassen",
-
             "button secondary",
-
             () => editPayment(
-                statisticsYear,
+                year,
                 month,
                 calculated,
                 payment
             )
-
         );
 
-    const year = statisticsYear;
+        const pdfButton = actionButton(
+            "PDF",
+            "button secondary payment-pdf-button",
+            () => exportMonthPdf(year, month)
+        );
 
-const pdfButton = actionButton(
-    "PDF",
-    "button secondary payment-pdf-button",
-    () => exportMonthPdf(year, month)
-);
+        pdfButton.title = "Arbeitszeitnachweis (PDF)";
 
-pdfButton.title = "Arbeitszeitnachweis (PDF)";
-pdfButton.setAttribute(
-    "aria-label",
-    "Arbeitszeitnachweis (PDF) für " + name + " " + year
-);
+        pdfButton.setAttribute(
+            "aria-label",
+            "Arbeitszeitnachweis (PDF) für " + name + " " + year
+        );
 
-const actions = node("div", "payment-actions");
+        const actions = node("div", "payment-actions");
 
-actions.append(button, pdfButton);
+        actions.append(button, pdfButton);
 
-row.append(info, badge, actions);
+        row.append(info, badge, actions);
 
-        container.append(row);
+        if (isZero) {
+
+            zeroRows.append(row);
+            zeroCount++;
+
+        } else {
+
+            visibleRows.append(row);
+            visibleCount++;
+
+        }
 
     });
+
+    if (visibleCount > 0) {
+
+        container.append(visibleRows);
+
+    } else {
+
+        container.append(
+            node(
+                "p",
+                "empty-state",
+                "Keine Einnahmen oder Auszahlungen in diesem Jahr."
+            )
+        );
+
+    }
+
+    if (zeroCount > 0) {
+
+        const details = node(
+            "details",
+            "trash-details zero-payments-details"
+        );
+
+        details.dataset.year = String(year);
+        details.open = Boolean(keepOpen);
+
+        const summary = node("summary", "trash-summary");
+
+        summary.append(
+            node("span", "trash-heading", "Monate ohne Einnahmen"),
+            node("span", "trash-count", String(zeroCount))
+        );
+
+        details.append(summary, zeroRows);
+
+        container.append(details);
+
+    }
 
 }
 
