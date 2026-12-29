@@ -1337,7 +1337,9 @@ function showPage(pageName) {
         hidePasswordFields($("password-form"));
 
     }
-
+    if (pageName === "entries" && $("entries").hidden) {
+        $("entries-details")?.removeAttribute("open");
+    }
     document.querySelectorAll(".page")
         .forEach(page => {
             page.hidden = page.id !== pageName;
@@ -1493,12 +1495,6 @@ function renderDashboard() {
         ? `${formatMoney(payment.amount)} ausgezahlt`
 
         : "Noch keine Auszahlung erfasst";
-
-    renderEntryList(
-        $("recent-entries"),
-        list.slice(0, 5),
-        false
-    );
 
 }
 
@@ -2018,6 +2014,9 @@ function renderEntryList(
 
 function renderEntries() {
 
+        if ($("entries-count")) {
+        $("entries-count").textContent = String(entries.length);
+    }
     renderEntryList(
         $("entries-list"),
         entries,
@@ -6016,5 +6015,9 @@ applyTheme("system");
 setLoginBusy(false);
 setRecoveryBusy(false);
 $("forgot-password-button").hidden = authLinkRoute;
+if ($("app-version")) {
+    const version = new URL(import.meta.url).searchParams.get("v");
+    $("app-version").textContent = version ? " · Version " + version : "";
+}
 if (inviteRoute) startInvitation();
 else if (recoveryRoute) startRecovery();
