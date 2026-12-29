@@ -1135,38 +1135,76 @@ form > .button.primary {
     font-variant-numeric: tabular-nums;
 }
 
-
 .payment-item {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-
     gap: 12px;
 
-    padding: 15px 0;
-
+    padding: 8px 0;
     border-bottom: 1px solid var(--border);
+}
+
+.payment-item > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    min-width: 0;
+}
+
+.payment-item > div:first-child > strong {
+    flex-basis: 100%;
+}
+
+.payment-item .entry-meta {
+    margin: 0;
 }
 
 .payment-actions {
     display: grid;
+    grid-template-columns: minmax(152px, max-content) 46px;
     gap: 8px;
-    flex: 0 1 270px;
-    margin-left: auto;
     min-width: 0;
 }
 
 .payment-actions .button {
     width: 100%;
+    min-width: 0;
+    min-height: 34px;
+
+    padding: 6px 12px;
     margin: 0;
+    border-radius: 9px;
+    font-size: 13px;
+    white-space: nowrap;
 }
 
-@media (max-width: 600px) {
-    .payment-actions {
-        flex: 1 0 100%;
-        margin-left: 0;
+.payment-actions .payment-pdf-button {
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+@media (max-width: 740px) {
+
+    .payment-item {
+        grid-template-columns: minmax(0, 1fr) max-content;
+        gap: 6px 10px;
     }
+
+    .payment-actions {
+        grid-column: 1 / -1;
+        grid-template-columns: minmax(0, 1fr) 46px;
+    }
+
+    .payment-actions .button {
+        min-height: 44px;
+        padding: 6px 8px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
 }
 
 .payment-item:last-child {
