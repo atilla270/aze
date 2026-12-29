@@ -1340,6 +1340,12 @@ function showPage(pageName) {
     if (pageName === "entries" && $("entries").hidden) {
         $("entries-details")?.removeAttribute("open");
     }
+    if (pageName === "settings" && $("settings").hidden) {
+
+    document.querySelectorAll("#settings .settings-category[open]")
+        .forEach(category => category.open = false);
+
+}
     document.querySelectorAll(".page")
         .forEach(page => {
             page.hidden = page.id !== pageName;
@@ -2624,7 +2630,17 @@ function renderTheme() {
         button.tabIndex = active ? 0 : -1;
         button.disabled = selection.disabled;
     });
+const themeSave = $("theme-save");
 
+if (themeSave) {
+
+    themeSave.disabled =
+        selection.disabled ||
+        !themeDirty ||
+        !currentUser ||
+        normalAuthBlocked;
+
+}
     applyTheme(theme);
 }
 
@@ -2667,7 +2683,50 @@ $("theme-selection").addEventListener("change", () => {
     themeDirty = true;
     renderTheme();
 });
+// ERSCHEINUNGSBILD SEPARAT SPEICHERN
 
+$("theme-save")?.addEventListener("click", async () => {
+    const selection = $("theme-selection");
+    const userId = currentUser?.id;
+    const epoch = accountEpoch;
+
+    if (!userId || busy || normalAuthBlocked ||
+        selection.disabled || !themeDirty) return;
+
+    const theme = selection.value;
+
+    if (!["system", "light", "dark"].includes(theme)) return;
+
+    selection.disabled = true;
+    renderTheme();
+
+    try {
+
+        const saved = await saveOperation(async id => {
+
+            await updateUserSettings(id, { theme });
+
+            if (isActiveAccount(userId, epoch)) {
+                settings.theme = theme;
+            }
+
+        }, "Erscheinungsbild gespeichert.");
+
+        if (saved && isActiveAccount(userId, epoch)) {
+            themeDirty = false;
+        }
+
+    } finally {
+
+        selection.disabled = false;
+
+        if (isActiveAccount(userId, epoch)) {
+            renderTheme();
+        }
+
+    }
+
+});
 
 // THEME-PICKER
 
@@ -2823,7 +2882,6 @@ $("settings-form").addEventListener("submit", async event => {
     if ($("settings-employer")) {
         newSettings.employer_name = normalizeEmployerName($("settings-employer").value);
     }
-    if (themeDirty) newSettings.theme = $("theme-selection").value;
 
     if (!Number.isFinite(newSettings.hourly_rate) || newSettings.hourly_rate < 0 ||
         !Number.isInteger(newSettings.default_break_minutes) || newSettings.default_break_minutes < 0) {
@@ -2841,7 +2899,6 @@ $("settings-form").addEventListener("submit", async event => {
 
         if (!saved || !isActiveAccount(userId, epoch)) return;
         settingsDirty = false;
-        themeDirty = false;
         renderAll();
 
         if (!$("entry-id").value && !entryFormHasChanges()) {
