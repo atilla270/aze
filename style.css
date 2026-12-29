@@ -6393,3 +6393,55 @@ body:has(.app-dialog[open]) {
     margin-top: 6px;
     border-top: 1px solid var(--border);
 }
+/* ==========================================
+   AUTHENTICATOR UMBENENNEN
+   ========================================== */
+
+#mfa-factor-list .mfa-factor-name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+#mfa-factor-list .mfa-factor-name strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.mfa-rename-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    width: 32px;
+    height: 32px;
+    padding: 0;
+
+    background: transparent;
+    color: var(--primary);
+    border: none;
+    border-radius: 50%;
+
+    transition: background var(--transition);
+}
+
+.mfa-rename-button svg {
+    width: 16px;
+    height: 16px;
+    pointer-events: none;
+}
+
+.mfa-rename-button:not(:disabled):hover {
+    background: var(--primary-soft);
+}
+
+@media (pointer: coarse) {
+
+    .mfa-rename-button {
+        width: 44px;
+        height: 44px;
+    }
+
+}
