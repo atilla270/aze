@@ -567,41 +567,47 @@
 
                 </div>
 
-                <div class="salary-card">
+                <div class="salary-card dashboard-summary">
 
-                    <span>Voraussichtlicher Bruttolohn</span>
+    <div class="dashboard-summary-header">
 
-                    <h2 id="monthly-salary">0,00 €</h2>
+        <span class="dashboard-salary-label">
+            Voraussichtlicher Bruttolohn
+        </span>
 
-                    <span id="payment-status">
-                        Noch keine Auszahlung erfasst
-                    </span>
+        <span id="payment-status" role="status">
+            Keine Einträge
+        </span>
 
-                </div>
+    </div>
 
-                <div class="stats-grid">
+    <h2 id="monthly-salary">0,00 €</h2>
 
-                    <div class="card">
-                        <span>Arbeitszeit</span>
-                        <h3 id="monthly-hours">0 Std.</h3>
-                    </div>
+    <div class="dashboard-summary-grid">
 
-                    <div class="card">
-                        <span>Arbeitstage</span>
-                        <h3 id="monthly-days">0</h3>
-                    </div>
+        <div class="dashboard-summary-item">
+            <span>Arbeitszeit</span>
+            <strong id="monthly-hours">0 Std.</strong>
+        </div>
 
-                    <div class="card">
-                        <span>Stundenlohn</span>
-                        <h3 id="current-hourly-rate">0,00 €</h3>
-                    </div>
+        <div class="dashboard-summary-item">
+            <span>Arbeitstage</span>
+            <strong id="monthly-days">0</strong>
+        </div>
 
-                    <div class="card">
-                        <span>Pausenzeit</span>
-                        <h3 id="monthly-breaks">0 Min.</h3>
-                    </div>
+        <div class="dashboard-summary-item">
+            <span>Stundenlohn</span>
+            <strong id="current-hourly-rate">0,00 €</strong>
+        </div>
 
-                </div>
+        <div class="dashboard-summary-item">
+            <span>Pausenzeit</span>
+            <strong id="monthly-breaks">0 Min.</strong>
+        </div>
+
+    </div>
+
+</div>
 
                 <button id="quick-add-button" class="button primary">
                     + Arbeitszeit hinzufügen
