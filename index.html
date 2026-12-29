@@ -559,7 +559,16 @@
                         &#10094;
                     </button>
 
-                    <h3 id="current-month">–</h3>
+                    <button
+    type="button"
+    id="dashboard-period-button"
+    class="period-trigger"
+    aria-haspopup="dialog"
+    aria-controls="period-picker"
+>
+    <span id="current-month">–</span>
+    <span class="period-trigger-chevron" aria-hidden="true"></span>
+</button>
 
                     <button id="next-month" aria-label="Nächster Monat">
                         &#10095;
@@ -815,7 +824,16 @@
                             &#10094;
                         </button>
 
-                        <h3 id="calendar-month">–</h3>
+                        <button
+    type="button"
+    id="calendar-period-button"
+    class="period-trigger"
+    aria-haspopup="dialog"
+    aria-controls="period-picker"
+>
+    <span id="calendar-month">–</span>
+    <span class="period-trigger-chevron" aria-hidden="true"></span>
+</button>
 
                         <button id="calendar-next" aria-label="Nächster Monat">
                             &#10095;
@@ -862,7 +880,16 @@
                         &#10094;
                     </button>
 
-                    <h3 id="statistics-year">–</h3>
+                    <button
+    type="button"
+    id="statistics-period-button"
+    class="period-trigger"
+    aria-haspopup="dialog"
+    aria-controls="period-picker"
+>
+    <span id="statistics-year">–</span>
+    <span class="period-trigger-chevron" aria-hidden="true"></span>
+</button>
 
                     <button id="next-year" aria-label="Nächstes Jahr">
                         &#10095;
@@ -2007,6 +2034,102 @@
         </form>
 
     </dialog>
+    <!-- MONATS- UND JAHRESAUSWAHL -->
+
+<dialog
+    id="period-picker"
+    class="app-dialog period-dialog"
+    aria-labelledby="period-picker-title"
+>
+
+    <div class="period-picker-heading">
+
+        <h2 id="period-picker-title">
+            Monat auswählen
+        </h2>
+
+        <button
+            type="button"
+            id="period-picker-close"
+            class="button secondary"
+            aria-label="Schließen"
+        >
+            ×
+        </button>
+
+    </div>
+
+    <div class="period-year-row">
+
+        <button
+            type="button"
+            id="period-year-previous"
+            aria-label="Vorheriges Jahr"
+        >
+            &#10094;
+        </button>
+
+        <label class="period-year-field">
+
+            Jahr
+
+            <input
+                type="number"
+                id="period-picker-year"
+                min="1900"
+                max="9999"
+                step="1"
+                inputmode="numeric"
+                required
+            >
+
+        </label>
+
+        <button
+            type="button"
+            id="period-year-next"
+            aria-label="Nächstes Jahr"
+        >
+            &#10095;
+        </button>
+
+    </div>
+
+    <div
+        id="period-months"
+        class="period-months"
+        role="group"
+        aria-label="Monat auswählen"
+    >
+
+        <button type="button" data-period-month="0">Jan</button>
+        <button type="button" data-period-month="1">Feb</button>
+        <button type="button" data-period-month="2">Mär</button>
+
+        <button type="button" data-period-month="3">Apr</button>
+        <button type="button" data-period-month="4">Mai</button>
+        <button type="button" data-period-month="5">Jun</button>
+
+        <button type="button" data-period-month="6">Jul</button>
+        <button type="button" data-period-month="7">Aug</button>
+        <button type="button" data-period-month="8">Sep</button>
+
+        <button type="button" data-period-month="9">Okt</button>
+        <button type="button" data-period-month="10">Nov</button>
+        <button type="button" data-period-month="11">Dez</button>
+
+    </div>
+
+    <button
+        type="button"
+        id="period-confirm-year"
+        class="button primary"
+        hidden
+    >
+        Jahr anzeigen
+    </button>
+
+</dialog>
 
 
     <!-- 10. JAVASCRIPT EINBINDEN -->
