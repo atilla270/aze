@@ -1,12 +1,12 @@
 // 01. CACHE-KONFIGURATION
 
-const CACHE_NAME = "arbeitszeit-v7.5";
+const CACHE_NAME = "arbeitszeit-v7.5.1";
 
 const APP_FILES = [
     "./",
     "./index.html",
-    "./style.css?v=7.5",
-    "./app.js?v=7.5",
+    "./style.css?v=7.5.1",
+    "./app.js?v=7.5.1",
     "./config.js",
     "./manifest.json",
     "./icons/icon-192.png",
